@@ -38,8 +38,44 @@ ENV UV_PYTHON_INSTALL_DIR=/usr/local/share/uv/python
 RUN uv python install 3.14.7 \
     && ln -s "$(uv python find 3.14.7)" /usr/local/bin/python3
 
-# Install pi globally
-RUN npm install -g "@earendil-works/pi-coding-agent@0.85.1"
+# Install Pi-Bolt — Pi compiled ahead of time to one native executable
+# (https://github.com/opensec-git/Pi-Bolt). No Node/Bun JIT needed at runtime;
+# extensions load as usual (jiti) from the mounted ~/.pi/agent.
+#
+# openssl: the installer verifies the release signature with OpenSSL 3
+# (ssh-keygen is the fallback; neither exists in the base image). Removed
+# afterwards — pi-bolt itself needs only libstdc++, already present in Wolfi.
+# TARGETARCH maps the build platform to Pi-Bolt's variant; x64-baseline runs
+# on any x86-64 CPU (the default x64 build needs AVX2, detected on the build
+# machine — wrong thing to bake into an image). Wolfi is glibc, so the plain
+# (not -musl) variants apply. Node/npm stay: the base image provides them, and
+# pi's package installs and npm-global tools still use them at runtime.
+ARG TARGETARCH
+RUN set -e \
+&& apk add --no-cache openssl \
+&& case "${TARGETARCH}" in \
+       arm64) _PIBOLT_VARIANT=arm64 ;; \
+       amd64) _PIBOLT_VARIANT=x64-baseline ;; \
+       *) echo "unsupported TARGETARCH: ${TARGETARCH}" >&2; exit 1 ;; \
+   esac \
+&& curl -fsSL https://pi-bolt.opensec.in/install.sh -o /tmp/pi-bolt-install.sh \
+&& PIBOLT_VERSION=bolt-v1.4.1 \
+   PIBOLT_VARIANT="${_PIBOLT_VARIANT}" \
+   PIBOLT_INSTALL=/usr/local/lib/pi-bolt \
+   PIBOLT_BIN_DIR=/usr/local/bin \
+   PIBOLT_YES=1 \
+   PIBOLT_NO_PATH=1 \
+   PIBOLT_EXTENSIONS=no \
+   PIBOLT_NO_START=1 \
+   sh /tmp/pi-bolt-install.sh \
+&& rm /tmp/pi-bolt-install.sh \
+&& apk del openssl \
+&& ln -s pi-bolt /usr/local/bin/pi
+
+# No in-container self-update: the install is root-owned and the container
+# runs as the caller's UID. Upgrades go through `mise run pi:upgrade` (image
+# rebuild); this belt-and-suspenders also keeps background auto-update off.
+ENV PIBOLT_NO_AUTO_UPDATE=1
 
 # Prepend extension binaries (host-mounted via /pi-agent). Security: binaries
 # here can shadow any command; no privilege escalation (--cap-drop=ALL,

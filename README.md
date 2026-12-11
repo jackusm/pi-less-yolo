@@ -1,13 +1,13 @@
 # pi-less-yolo
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
-[![pi version](https://img.shields.io/badge/pi--coding--agent-0.85.1-blueviolet)](https://github.com/earendil-works/pi/tree/main/packages/coding-agent)
+[![pi-bolt version](https://img.shields.io/badge/pi--bolt-1.4.1-blueviolet)](https://github.com/opensec-git/Pi-Bolt)
 [![Base Image](https://img.shields.io/badge/base%20image-chainguard%2Fnode-F4835E?logo=docker)](https://images.chainguard.dev/directory/image/node/overview)
 [![Dependabot](https://img.shields.io/badge/Dependabot-enabled-brightgreen?logo=dependabot)](https://github.com/cjermain/pi-less-yolo/blob/main/.github/dependabot.yml)
 [![mise](https://mise-versions.jdx.dev/badge.svg)](https://mise.jdx.dev)
 [![CI](https://img.shields.io/github/actions/workflow/status/cjermain/pi-less-yolo/ci.yml?style=flat&label=CI)](https://github.com/cjermain/pi-less-yolo/actions/workflows/ci.yml)
 
-> Run [pi-coding-agent](https://github.com/earendil-works/pi/tree/main/packages/coding-agent) (a multi-provider AI coding agent supporting Claude, GPT, Gemini, and [many more](https://github.com/earendil-works/pi/tree/main/packages/coding-agent#providers--models)) inside an isolated Docker container — limiting the blast radius of agent-driven changes to your mounted working directory.
+> Run [Pi-Bolt](https://github.com/opensec-git/Pi-Bolt) — [pi-coding-agent](https://github.com/earendil-works/pi/tree/main/packages/coding-agent) (a multi-provider AI coding agent supporting Claude, GPT, Gemini, and [many more](https://github.com/earendil-works/pi/tree/main/packages/coding-agent#providers--models)) compiled ahead of time to a single native executable — inside an isolated Docker container, limiting the blast radius of agent-driven changes to your mounted working directory.
 
 ![pi-less-yolo demo: filesystem isolation proof and AI-assisted bug fix](docs/demo.gif)
 
@@ -97,26 +97,24 @@ alias pi='mise run pi'
 | Task | Description |
 |---|---|
 | `mise run pi` | Run the pi AI coding agent in the sandboxed container |
-| `mise run pi:pi-acp` | Run pi-acp to provide Agent Client Protocol (ACP) stdio connection for IDE's to connect (same mounts as pi)|
+| `mise run pi:pi-acp` | Run Pi-Bolt's built-in ACP (Agent Client Protocol) stdio connection for IDE's to connect (same mounts as pi)|
 | `mise run pi:readonly` | Run pi with the project directory mounted read-only and file-modification tools disabled |
 | `mise run pi:build` | Build or rebuild the Docker container image |
 | `mise run pi:shell` | Open a bash shell in the container (same mounts as `pi`) |
-| `mise run pi:upgrade` | Upgrade pi to the latest npm release and rebuild |
+| `mise run pi:upgrade` | Upgrade Pi-Bolt to the latest release and rebuild |
 | `mise run pi:health` | Check the setup for common problems |
 
 ## Agent Client Protocol (ACP) Connections
 
 The `mise run pi:pi-acp` task command can be utilzed for connecting IDE's over [ACP](https://agentclientprotocol.com/overview/introduction) to the Pi coding agent in the sandboxed container.
 
-The task will install [pi-acp](https://github.com/svkozak/pi-acp) to the `/pi-agent/npm-global` shared directory, if not already installed.
+ACP is built into Pi-Bolt (`pi --acp`) — no separate `pi-acp` package is installed.
 
 Most IDE's will expect to run the `pi-acp` command, so add this to your shell profile:
 
 ```bash
 alias pi-acp='mise run pi:pi-acp'
 ```
-
-To update the package run the task `mise run pi:shell` and once inside the shell container run `npm install -g pi-acp` at the prompt.
 
 
 ## Staying current
@@ -136,7 +134,7 @@ mise run update
 mise run pi:upgrade
 ```
 
-Fetches the latest `@earendil-works/pi-coding-agent` version from npm, updates the `npm install -g` line in `Dockerfile`, and rebuilds the image.
+Fetches the latest `pi-bolt` version from npm, updates the `PIBOLT_VERSION=bolt-v…` line in `Dockerfile`, and rebuilds the image.
 
 ## Health check
 
@@ -393,15 +391,16 @@ To modify the container — adding tools, changing the base image, pinning diffe
 mise run pi:build
 ```
 
-The `npm install -g` line near the bottom of `Dockerfile` pins the pi version. `mise run pi:upgrade` updates it automatically; you can also edit the version string by hand.
+The `PIBOLT_VERSION=bolt-v…` line in the Pi-Bolt install block of `Dockerfile` pins the Pi-Bolt version. `mise run pi:upgrade` updates it automatically; you can also edit the version string by hand.
 
 ## Related projects
 
-- [pi-coding-agent](https://github.com/earendil-works/pi) — the upstream AI coding agent this repo wraps
+- [Pi-Bolt](https://github.com/opensec-git/Pi-Bolt) — the ahead-of-time-compiled Pi binary this repo wraps
+- [pi-coding-agent](https://github.com/earendil-works/pi) — the upstream AI coding agent Pi-Bolt compiles
 - [mise](https://mise.jdx.dev) — the polyglot dev-tool manager used for task running
 - [Chainguard Images](https://chainguard.dev) — minimal, hardened container base images used here
 - [Claude Code](https://docs.anthropic.com/en/docs/claude-code) — Anthropic's official sandboxed coding agent CLI, a similar concept
 
 ---
 
-**Keywords:** docker sandbox AI coding agent, sandboxed LLM agent, pi-coding-agent docker, isolated Claude CLI, mise AI task runner, Chainguard AI container, prevent AI agent filesystem access, secure coding agent container, ai agent docker isolation
+**Keywords:** docker sandbox AI coding agent, sandboxed LLM agent, pi-bolt docker, pi-coding-agent docker, isolated Claude CLI, mise AI task runner, Chainguard AI container, prevent AI agent filesystem access, secure coding agent container, ai agent docker isolation

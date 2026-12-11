@@ -2,7 +2,7 @@
 
 ## Project purpose
 
-`pi-less-yolo` is a mise shim that runs `pi-coding-agent` inside a sandboxed
+`pi-less-yolo` is a mise shim that runs [Pi-Bolt](https://github.com/opensec-git/Pi-Bolt) (the ahead-of-time-compiled `pi-coding-agent` executable) inside a sandboxed
 Chainguard Docker container, restricting the agent to the mounted working
 directory only. There is no build system or test suite beyond shell scripts, a
 Dockerfile, and a CI smoke test.
@@ -11,13 +11,13 @@ Dockerfile, and a CI smoke test.
 
 | Path | Role |
 |---|---|
-| `Dockerfile` | Single-stage Chainguard node image; installs curl, git, tmux, mise, uv, Python, and pi. `mise-release.asc` is passed in as a build secret (not a bind mount). Entrypoint synthesises a `/etc/passwd` entry for the runtime UID so tools like SSH can resolve the user. |
+| `Dockerfile` | Single-stage Chainguard node image; installs curl, git, tmux, mise, uv, Python, and Pi-Bolt (pinned via `PIBOLT_VERSION=bolt-v…`, installed with the official installer; `/usr/local/bin/pi` is a symlink to `pi-bolt`). `mise-release.asc` is passed in as a build secret (not a bind mount). Entrypoint synthesises a `/etc/passwd` entry for the runtime UID so tools like SSH can resolve the user. |
 | `tasks/pi/_docker_flags` | Sourced (not executed) by all pi tasks; defines `DOCKER_FLAGS` (security options, volume mounts, env-var forwarding); detects podman and adds `--userns=keep-id` when needed |
 | `tasks/pi/_default` | `mise run pi` — launches the agent in the container |
 | `tasks/pi/readonly` | `mise run pi:readonly` — launches the agent with the project directory mounted read-only and file-modification tools disabled |
 | `tasks/pi/build` | `mise run pi:build` — builds the Docker image |
 | `tasks/pi/shell` | `mise run pi:shell` — opens bash in the container with identical mounts |
-| `tasks/pi/upgrade` | `mise run pi:upgrade` — bumps the `npm install -g` line in `Dockerfile` and rebuilds |
+| `tasks/pi/upgrade` | `mise run pi:upgrade` — bumps the `PIBOLT_VERSION=bolt-v…` line in `Dockerfile` and rebuilds |
 | `tasks/pi/health` | `mise run pi:health` — checks mise version, Docker, image, task files, `~/.pi/agent`, and tmux |
 | `.mise/tasks/ci` | `mise run ci` — lint → build → smoke test (local equivalent of CI) |
 | `.mise/tasks/install` | Writes `~/.config/mise/conf.d/pi-less-yolo.toml` to register tasks globally |
@@ -93,14 +93,14 @@ mise run ci      # lint + docker build + smoke test
 
 ### Renovate
 
-`renovate.json` uses `config:recommended` and applies a 72-hour minimum release age to all dependencies except `@earendil-works/pi-coding-agent`. It disables Docker image digest and GitHub Actions managers (handled by Dependabot) and uses four `regexManagers` to track versions in `Dockerfile` and `README.md`:
+`renovate.json` uses `config:recommended` and applies a 72-hour minimum release age to all dependencies except `pi-bolt`. It disables Docker image digest and GitHub Actions managers (handled by Dependabot) and uses four `regexManagers` to track versions in `Dockerfile` and `README.md`:
 
 | Dependency | Location | Datasource |
 |---|---|---|
 | `mise` | `MISE_VERSION=` in `Dockerfile` | GitHub Releases (`jdx/mise`) |
 | `uv` | `mise install uv@` / `mise exec uv@` in `Dockerfile` | GitHub Releases (`astral-sh/uv`) |
 | Python | `uv python install <ver>` in `Dockerfile` | GitHub Tags (`python/cpython`) |
-| `@earendil-works/pi-coding-agent` | `npm install -g` line in `Dockerfile` and badge in `README.md` | npm |
+| `pi-bolt` (Pi-Bolt binary) | `PIBOLT_VERSION=bolt-v…` line in `Dockerfile` and badge in `README.md` | npm |
 
 Both `Dockerfile` and `README.md` must be updated together when pi's version changes (Renovate handles both via the same `matchStrings` list).
 

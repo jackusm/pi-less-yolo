@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
-#MISE description="Smoke test that pi starts and reports its version"
+#MISE description="Smoke test that Pi-Bolt starts and reports its version"
 set -euo pipefail
 
 DOCKER_CMD="${PI_CONTAINER_RUNTIME:-docker}"
+
+# pi-bolt directly, and `pi` through the entrypoint's exec (which resolves the
+# pi → pi-bolt symlink the image installs).
 "${DOCKER_CMD}" run --rm pi-less-yolo:latest --version
+"${DOCKER_CMD}" run --rm --entrypoint pi-bolt pi-less-yolo:latest --version > /dev/null
+echo "  OK pi-bolt responds via entrypoint and directly"

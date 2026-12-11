@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Upgrade pi to the latest npm release and rebuild the image"
+#MISE description="Upgrade Pi-Bolt to the latest release and rebuild the image"
 set -euo pipefail
 
 PI_IMAGE="pi-less-yolo:latest"
@@ -11,18 +11,18 @@ DOCKER_CMD="${PI_CONTAINER_RUNTIME:-docker}"
   exit 1
 }
 
-CURRENT=$(perl -ne 'print $1 if /pi-coding-agent@([\d.]+)/' "${DOCKERFILE}")
-LATEST=$("${DOCKER_CMD}" run --rm --entrypoint npm "${PI_IMAGE}" view @earendil-works/pi-coding-agent version)
+CURRENT=$(perl -ne 'print $1 if /PIBOLT_VERSION=bolt-v([\d.]+)/' "${DOCKERFILE}")
+LATEST=$("${DOCKER_CMD}" run --rm --entrypoint npm "${PI_IMAGE}" view pi-bolt version)
 
 if [[ "${CURRENT}" == "${LATEST}" ]]; then
-  echo "Already at latest pi version: ${CURRENT}"
+  echo "Already at latest Pi-Bolt version: ${CURRENT}"
   exit 0
 fi
 
-echo "Upgrading pi: ${CURRENT} → ${LATEST}"
+echo "Upgrading Pi-Bolt: ${CURRENT} → ${LATEST}"
 
 # perl -pi -e is cross-platform (macOS and Linux); avoids sed -i / sed -i ''
 # incompatibility.
-perl -pi -e "s/pi-coding-agent\@[\d.]+/pi-coding-agent\@${LATEST}/" "${DOCKERFILE}"
+perl -pi -e "s/PIBOLT_VERSION=bolt-v[\\d.]+/PIBOLT_VERSION=bolt-v${LATEST}/" "${DOCKERFILE}"
 
 mise run pi:build

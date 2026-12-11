@@ -10,7 +10,7 @@
       "enabled": false
     },
     {
-      "matchDepNames": ["@earendil-works/pi-coding-agent"],
+      "matchDepNames": ["pi-bolt"],
       "minimumReleaseAge": null
     }
   ],
@@ -51,10 +51,10 @@
       "customType": "regex",
       "managerFilePatterns": ["/^Dockerfile$/", "/^README\\.md$/"],
       "matchStrings": [
-        "pi-coding-agent@(?<currentValue>[\\d.]+)",
-        "pi--coding--agent-(?<currentValue>[\\d.]+)-blueviolet"
+        "PIBOLT_VERSION=bolt-v(?<currentValue>[\\d.]+)",
+        "pi--bolt-(?<currentValue>[\\d.]+)-blueviolet"
       ],
-      "depNameTemplate": "@earendil-works/pi-coding-agent",
+      "depNameTemplate": "pi-bolt",
       "datasourceTemplate": "npm"
     }
   ]
