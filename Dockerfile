@@ -50,6 +50,11 @@ RUN uv python install 3.14.7 \
 # machine — wrong thing to bake into an image). Wolfi is glibc, so the plain
 # (not -musl) variants apply. Node/npm stay: the base image provides them, and
 # pi's package installs and npm-global tools still use them at runtime.
+#
+# The installer links /usr/local/bin/pi-bolt itself (PIBOLT_BIN_DIR); the
+# entrypoint execs pi-bolt directly — nothing extra is aliased on top.
+# PIBOLT_EXTENSIONS=no skips the optional extension-pack prompt;
+# PIBOLT_NO_START=1 skips the remote-control service startup prompt.
 ARG TARGETARCH
 RUN set -e \
 && apk add --no-cache openssl \
@@ -64,13 +69,11 @@ RUN set -e \
    PIBOLT_INSTALL=/usr/local/lib/pi-bolt \
    PIBOLT_BIN_DIR=/usr/local/bin \
    PIBOLT_YES=1 \
-   PIBOLT_NO_PATH=1 \
    PIBOLT_EXTENSIONS=no \
    PIBOLT_NO_START=1 \
    sh /tmp/pi-bolt-install.sh \
 && rm /tmp/pi-bolt-install.sh \
-&& apk del openssl \
-&& ln -s pi-bolt /usr/local/bin/pi
+&& apk del openssl
 
 # No in-container self-update: the install is root-owned and the container
 # runs as the caller's UID. Upgrades go through `mise run pi:upgrade` (image
