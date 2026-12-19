@@ -1,7 +1,7 @@
 # pi-less-yolo
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
-[![pi-bolt version](https://img.shields.io/badge/pi--bolt-1.4.1-blueviolet)](https://github.com/opensec-git/Pi-Bolt)
+[![pi-bolt version](https://img.shields.io/badge/pi--bolt-1.5.0-blueviolet)](https://github.com/opensec-git/Pi-Bolt)
 [![Base Image](https://img.shields.io/badge/base%20image-chainguard%2Fnode-F4835E?logo=docker)](https://images.chainguard.dev/directory/image/node/overview)
 [![Dependabot](https://img.shields.io/badge/Dependabot-enabled-brightgreen?logo=dependabot)](https://github.com/cjermain/pi-less-yolo/blob/main/.github/dependabot.yml)
 [![mise](https://mise-versions.jdx.dev/badge.svg)](https://mise.jdx.dev)
