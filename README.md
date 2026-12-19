@@ -310,6 +310,14 @@ Format: `source:target[:mode]`, entries separated by `;`. `mode` is `rw` (defaul
 `ro`. Malformed entries and sources that don't exist on the host both print a warning
 and are skipped — they don't stop pi from starting.
 
+If `source` contains no `/` it is treated as a named Docker/Podman volume (for example
+`fff-state:/pi-agent/fff`). Named volumes are shared by name across all pi containers
+and are stored on the Docker VM's Linux filesystem, so POSIX locks (LMDB databases,
+SQLite) are released by the kernel when a container dies instead of lingering on a
+macOS/Windows file-sharing mount and blocking the next container with `EAGAIN`.
+Volumes the container user can't write (fresh or hand-created ones are root-owned)
+are chowned to your UID/GID automatically before launch.
+
 > **Security note:** the default mode is `rw`, so the agent can write to any mounted
 > directory unless you add `:ro`. Only mount directories you're comfortable with the
 > agent modifying.

@@ -104,13 +104,21 @@ if [[ -n "${PI_LOCAL_MODELS:-}" ]]; then
   DOCKER_FLAGS+=("--network=host")
 fi
 
-# PI_EXTRA_MOUNTS: semicolon-separated list of additional directory mounts.
-# Format: source_path:container_path[:mode]
-#   source — absolute path on the host (use $HOME, not ~)
+# PI_EXTRA_MOUNTS: semicolon-separated list of additional mounts.
+# Format: source:container_path[:mode]
+#   source — absolute path on the host (use $HOME, not ~), or a named volume
+#            name (no '/'; shared by name across containers and stored on the
+#            Docker VM filesystem — see below)
 #   target — path inside the container
 #   mode   — rw (default) or ro
+# Named volumes are shared by name across containers and live on the
+# Docker/Podman VM filesystem, where POSIX locks are released by the
+# kernel at process death — unlike bind mounts on macOS/Windows file sharing,
+# where stale locks survive container kills (e.g. LMDB databases failing with
+# EAGAIN). Volumes the container user can't write (fresh or pre-created ones
+# are root-owned) are chowned to the calling user automatically before launch.
 # Example:
-#   export PI_EXTRA_MOUNTS="$HOME/.llm-wiki:/home/piuser/.llm-wiki;$HOME/.agents:/home/piuser/.agents"
+#   export PI_EXTRA_MOUNTS="$HOME/.llm-wiki:/home/piuser/.llm-wiki;fff-state:/pi-agent/fff"
 if [[ -n "${PI_EXTRA_MOUNTS:-}" ]]; then
   _pi_ifs="$IFS"
   IFS=';'
@@ -121,7 +129,27 @@ if [[ -n "${PI_EXTRA_MOUNTS:-}" ]]; then
       _pi_src="${BASH_REMATCH[1]}"
       _pi_tgt="${BASH_REMATCH[2]}"
       _pi_mode="${BASH_REMATCH[4]:-rw}"
-      if [[ -e "${_pi_src}" ]]; then
+      if [[ "${_pi_src}" != */* && "${_pi_src}" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]; then
+        # Named volume: a '/'-free source cannot be a host path, and Docker
+        # accepts volumes verbatim in the same -v src:dst:mode form. Ensure the
+        # container user can write it: volumes are root-owned when fresh and
+        # when silently auto-created by a manual 'docker run -v name:...' (or
+        # 'volume create'), while pi runs as a non-root UID — an unwritable
+        # dir (e.g. an LMDB db) degrades pi on first use. The probe is one
+        # short container run; the fix adds only CAP_CHOWN and runs offline.
+        # Failure warns but never blocks the task. Mounting a missing volume
+        # is also handled: docker auto-creates it before the chown container
+        # mounts it.
+        if ! "${DOCKER_CMD}" run --rm --user "$(id -u):$(id -g)" --network=none \
+             --volume "${_pi_src}:/dst" "${PI_IMAGE}" sh -c '[ -w /dst ]'; then
+          if ! "${DOCKER_CMD}" run --rm --user 0 --cap-drop=ALL --cap-add=CHOWN \
+               --network=none --volume "${_pi_src}:/dst" "${PI_IMAGE}" \
+               chown -R "$(id -u):$(id -g)" /dst; then
+            echo "warning: PI_EXTRA_MOUNTS volume '${_pi_src}' could not be provisioned; the container may not be able to write it. Fix manually: ${DOCKER_CMD} run --rm --user 0 --cap-drop=ALL --cap-add=CHOWN -v ${_pi_src}:/dst ${PI_IMAGE} chown -R \$(id -u):\$(id -g) /dst" >&2
+          fi
+        fi
+        DOCKER_FLAGS+=("--volume" "${_pi_src}:${_pi_tgt}:${_pi_mode}")
+      elif [[ -e "${_pi_src}" ]]; then
         DOCKER_FLAGS+=("--volume" "${_pi_src}:${_pi_tgt}:${_pi_mode}")
       else
         echo "warning: PI_EXTRA_MOUNTS source '${_pi_src}' not found — skipping mount" >&2

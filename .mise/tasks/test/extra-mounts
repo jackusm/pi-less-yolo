@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-#MISE description="Smoke test that PI_EXTRA_MOUNTS mounts host directories with the requested mode, and warns without failing on missing sources or malformed entries"
+#MISE description="Smoke test that PI_EXTRA_MOUNTS mounts host directories and named volumes with the requested mode, and warns without failing on missing sources or malformed entries"
 set -euo pipefail
 
 src_rw=$(mktemp -d)
 src_ro=$(mktemp -d)
-trap 'rm -rf "$src_rw" "$src_ro"' EXIT
+vol="pi-extra-mounts-test-$$"
+trap 'rm -rf "$src_rw" "$src_ro"; "${PI_CONTAINER_RUNTIME:-docker}" volume rm -f "$vol" >/dev/null 2>&1 || true' EXIT
 
 # Default mode (no ":mode" suffix) is rw: a write inside the container must reach the host.
 _inner_rw='
@@ -17,8 +18,11 @@ result_rw=$(
     "${DOCKER_CMD}" run "${DOCKER_FLAGS[@]}" pi-less-yolo:latest bash -c "$1"
   ' -- "$_inner_rw"
 )
-[ "$result_rw" = "OK" ] && [ -f "${src_rw}/marker" ] || { echo "FAIL: rw mount is not writable or not visible on host"; exit 1; }
-echo "  OK default mode is rw and writes reach the host"
+if [ "$result_rw" = "OK" ] && [ -f "${src_rw}/marker" ]; then
+  echo "  OK default mode is rw and writes reach the host"
+else
+  echo "FAIL: rw mount is not writable or not visible on host"; exit 1
+fi
 
 # Explicit :ro mode: a write inside the container must fail.
 _inner_ro='
@@ -33,6 +37,32 @@ result_ro=$(
 )
 [ "$result_ro" = "READONLY" ] || { echo "FAIL: :ro mount is writable"; exit 1; }
 echo "  OK :ro mount is read-only"
+
+# Named volume (source with no '/'): auto-created, chowned to the calling user,
+# and writable by the non-root container user.
+_inner_vol_write='
+  echo persisted > /fff-vol/marker && echo WROTE || echo FAIL
+'
+# shellcheck disable=SC2016  # $1 is a positional parameter in the child bash -c, not the current shell
+result_vol_write=$(
+  PI_EXTRA_MOUNTS="${vol}:/fff-vol" bash -c '
+    source tasks/pi/_docker_flags
+    "${DOCKER_CMD}" run "${DOCKER_FLAGS[@]}" pi-less-yolo:latest bash -c "$1"
+  ' -- "$_inner_vol_write"
+)
+[ "$result_vol_write" = "WROTE" ] || { echo "FAIL: named volume is not writable by the container user"; exit 1; }
+echo "  OK named volume is auto-created and writable"
+
+# The same volume in a fresh container: data persists and provisioning is skipped
+# (second source of _docker_flags sees the existing volume).
+result_vol_read=$(
+  PI_EXTRA_MOUNTS="${vol}:/fff-vol" bash -c '
+    source tasks/pi/_docker_flags
+    "${DOCKER_CMD}" run "${DOCKER_FLAGS[@]}" pi-less-yolo:latest bash -c "$1"
+  ' -- 'cat /fff-vol/marker'
+)
+[ "$result_vol_read" = "persisted" ] || { echo "FAIL: named volume did not persist across containers"; exit 1; }
+echo "  OK named volume persists across containers"
 
 # Missing source directory: warns and is skipped, task still succeeds (no container run needed).
 warning=$(

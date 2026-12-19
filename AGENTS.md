@@ -85,7 +85,7 @@ mise run ci      # lint + docker build + smoke test
   | `PI_CPUS` | Set `--cpus` |
   | `PI_PIDS_LIMIT` | Set `--pids-limit` |
   | `PI_CONTAINER_RUNTIME` | Override container runtime (e.g. `podman`); skips auto-detection |
-  | `PI_EXTRA_MOUNTS` | `;`-separated `source:target[:mode]` volume mounts; mode defaults to `rw`; malformed entries and missing sources both warn to stderr and are skipped, never fail the task |
+  | `PI_EXTRA_MOUNTS` | `;`-separated `source:target[:mode]` volume mounts; mode defaults to `rw`; a `source` with no `/` is a named Docker volume (shared by name across containers; chowned to the caller when the container user can't write it); malformed entries and missing sources both warn to stderr and are skipped, never fail the task |
 - Use `perl -pi -e` for in-place file edits (cross-platform; avoids `sed -i` / `sed -i ''` incompatibility between Linux and macOS).
 - `mise-release.asc` is mounted as a build secret (`--mount=type=secret`), not a bind mount — rootless Podman + SELinux denies `gpg` read access to bind-mounted context files (issue #99).
 
