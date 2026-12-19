@@ -28,7 +28,7 @@ Dockerfile, and a CI smoke test.
 | `.mise/tasks/lint/docker` | hadolint on `Dockerfile` |
 | `.mise.toml` | Pins tool versions (shellcheck, hadolint) for local development |
 | `.hadolint.yaml` | Suppresses three intentional hadolint rules with justification comments (DL3002, DL3018, DL3059) |
-| `.github/workflows/ci.yml` | CI: lint job + build job (image build, `--version` smoke test, `python3 --version`) |
+| `.github/workflows/ci.yml` | CI: lint job + amd64/arm64 matrix build and smoke-test jobs for Docker and Podman (arm64 runs natively on GitHub ARM runners) |
 | `renovate.json` | Renovate config (see below) |
 | `.github/dependabot.yml` | Dependabot config (see below) |
 
@@ -113,13 +113,14 @@ Both `Dockerfile` and `README.md` must be updated together when pi's version cha
 
 ## GitHub Actions
 
-`.github/workflows/ci.yml` triggers on push and pull requests to `main`. It has four jobs:
+`.github/workflows/ci.yml` triggers on push and pull requests to `main`. The build and test jobs run a matrix over two architectures — amd64 on `ubuntu-latest`, arm64 on `ubuntu-24.04-arm` (free for public repos) — so each image is built and tested natively on its own arch, with `fail-fast: false` so one arch failing doesn't mask the other:
 
 | Job | Depends on | Steps |
 |---|---|---|
 | `lint` | — | Checkout → mise-action → `mise run lint` |
-| `build` | — | Checkout → Docker Buildx → build image, exported to `image.tar` (GHA cache) → upload as artifact |
-| `test` | `build` | Checkout → mise-action → download + `docker load` the image → `mise run test` |
-| `test-podman` | `build` | Checkout → mise-action → download + `podman load` the image → `PI_CONTAINER_RUNTIME=podman mise run test` |
+| `build-docker` | — | Checkout → Docker Buildx → per-arch image build, exported to `image-docker.tar` (GHA cache) → upload as `pi-image-docker-<arch>` artifact |
+| `build-podman` | — | Checkout → per-arch Podman storage cache → `podman build` → `podman save` to `image-podman.tar` → upload as `pi-image-podman-<arch>` artifact |
+| `test-docker` | `build-docker` | Checkout → mise-action → download + `docker load` the matching-arch image → `mise run test` |
+| `test-podman` | `build-podman` | Checkout → mise-action → download + `podman load` the matching-arch image → `PI_CONTAINER_RUNTIME=podman mise run test` |
 
-The build job uses `docker/build-push-action` with `push: false` and `outputs: type=docker` so the built image can be uploaded as an artifact and reused by both test jobs without a registry.
+The build jobs use `docker/build-push-action` with `push: false` and `outputs: type=docker` so the built images can be uploaded as artifacts and reused by the test jobs without a registry. `outputs: type=docker` only supports single-platform builds, which is why each arch builds in its own native-runner job rather than one multi-platform buildx invocation.
