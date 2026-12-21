@@ -64,7 +64,7 @@ RUN set -e \
        *) echo "unsupported TARGETARCH: ${TARGETARCH}" >&2; exit 1 ;; \
    esac \
 && curl -fsSL https://pi-bolt.opensec.in/install.sh -o /tmp/pi-bolt-install.sh \
-&& PIBOLT_VERSION=bolt-v1.5.0 \
+&& PIBOLT_VERSION=bolt-v1.6.0 \
    PIBOLT_VARIANT="${_PIBOLT_VARIANT}" \
    PIBOLT_INSTALL=/usr/local/lib/pi-bolt \
    PIBOLT_BIN_DIR=/usr/local/bin \
