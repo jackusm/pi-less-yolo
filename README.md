@@ -236,7 +236,7 @@ If `~/.gitconfig` exists on the host it is mounted read-only at startup, so the 
 
 ### Container context prompt
 
-By default pi is told it is running inside a Docker container as a non-root user, and that the Docker socket, sudo, and system package installation are unavailable. This prevents the agent from confidently suggesting commands that will fail. Opt out by setting `PI_NO_CONTAINER_PROMPT=1`.
+The container runs pi as a non-root user, with no Docker socket, sudo, or system package installation (`apk` requires root) available. The agent is told this through the `# Container` section of the global `~/.pi/agent/APPEND_SYSTEM.md` (mounted read-write at `/pi-agent`), not through a `--append-system-prompt` flag: the flag suppresses discovery of that file, so the two don't stack. If your global addendum doesn't already carry that section, add it there.
 
 ### SSH agent forwarding
 
