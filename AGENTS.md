@@ -100,6 +100,7 @@ mise run ci      # lint + docker build + smoke test
 | `uv` | `mise install uv@` / `mise exec uv@` in `Dockerfile` | GitHub Releases (`astral-sh/uv`) |
 | Python | `uv python install <ver>` in `Dockerfile` | GitHub Tags (`python/cpython`) |
 | `pi-bolt` (Pi-Bolt binary) | `PIBOLT_VERSION=bolt-v…` line in `Dockerfile` and badge in `README.md` | npm |
+| `worktrunk` (`wt`) | `WORKTRUNK_VERSION=v…` line in `Dockerfile` | GitHub Releases (`max-sixty/worktrunk`) |
 
 Both `Dockerfile` and `README.md` must be updated together when pi's version changes (Renovate handles both via the same `matchStrings` list).
 

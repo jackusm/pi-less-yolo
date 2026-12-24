@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+#MISE description="Smoke test that worktrunk (wt) runs as the container user"
+set -euo pipefail
+
+DOCKER_CMD="${PI_CONTAINER_RUNTIME:-docker}"
+
+# Static musl binary: proves the TARGETARCH mapping picked the right asset at
+# build time and that the root-owned binary executes under the runtime UID.
+"${DOCKER_CMD}" run --rm --entrypoint wt pi-less-yolo:latest --version
+echo "  OK wt responds as the runtime user"

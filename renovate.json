@@ -56,6 +56,17 @@
       ],
       "depNameTemplate": "pi-bolt",
       "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^Dockerfile$/"],
+      "matchStrings": [
+        "WORKTRUNK_VERSION=(?<currentValue>v[\\d.]+)"
+      ],
+      "depNameTemplate": "worktrunk",
+      "datasourceTemplate": "github-releases",
+      "packageNameTemplate": "max-sixty/worktrunk",
+      "extractVersionTemplate": "^v(?<version>.*)$"
     }
   ]
 }

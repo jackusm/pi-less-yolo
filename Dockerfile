@@ -80,6 +80,29 @@ RUN set -e \
 # rebuild); this belt-and-suspenders also keeps background auto-update off.
 ENV PIBOLT_NO_AUTO_UPDATE=1
 
+# Install worktrunk (wt) — git worktree manager
+# (https://github.com/max-sixty/worktrunk). Static musl builds, so nothing
+# runtime-side is needed in Wolfi, and busybox tar's built-in unxz handles
+# the archive — no packages to add or remove.
+RUN set -e \
+&& case "${TARGETARCH}" in \
+       arm64) _WT_ASSET=worktrunk-aarch64-unknown-linux-musl.tar.xz ;; \
+       amd64) _WT_ASSET=worktrunk-x86_64-unknown-linux-musl.tar.xz ;; \
+       *) echo "unsupported TARGETARCH: ${TARGETARCH}" >&2; exit 1 ;; \
+   esac \
+&& WORKTRUNK_VERSION=v0.85.1 \
+&& curl -fsSL "https://github.com/max-sixty/worktrunk/releases/download/${WORKTRUNK_VERSION}/${_WT_ASSET}" -o "/tmp/${_WT_ASSET}" \
+&& curl -fsSL "https://github.com/max-sixty/worktrunk/releases/download/${WORKTRUNK_VERSION}/${_WT_ASSET}.sha256" -o "/tmp/${_WT_ASSET}.sha256" \
+&& _WT_SHA=$(cat "/tmp/${_WT_ASSET}.sha256") \
+&& _WT_CALC=$(sha256sum "/tmp/${_WT_ASSET}") \
+&& test "${_WT_SHA%% *}" = "${_WT_CALC%% *}" \
+&& echo "sha256 verified: ${_WT_ASSET}" \
+&& mkdir /tmp/worktrunk \
+&& tar -xJf "/tmp/${_WT_ASSET}" -C /tmp/worktrunk --strip-components=1 \
+&& cp /tmp/worktrunk/wt /usr/local/bin/wt \
+&& chmod 755 /usr/local/bin/wt \
+&& rm -rf /tmp/worktrunk "/tmp/${_WT_ASSET}" "/tmp/${_WT_ASSET}.sha256"
+
 # Prepend extension binaries (host-mounted via /pi-agent). Security: binaries
 # here can shadow any command; no privilege escalation (--cap-drop=ALL,
 # --no-new-privileges), but review ~/.pi/agent/npm-global/bin/ after installs.
